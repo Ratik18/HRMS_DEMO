@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   Bell, Building2, ChevronDown, ClipboardCheck, LayoutDashboard, LogOut,
   Menu, Network, Search, Users, X, BriefcaseBusiness,
+  CalendarCheck, CalendarDays, CalendarClock, Clock, CircleCheckBig, Tags,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { initials } from '../utils/format';
@@ -16,7 +17,20 @@ const navigation = [
   { label: 'Onboarding', to: '/onboarding', icon: ClipboardCheck },
 ];
 
+const timeNavigation = [
+  { label: 'My attendance', to: '/attendance', icon: Clock, end: true },
+  { label: 'My leave', to: '/leave', icon: CalendarDays, end: true },
+  { label: 'Attendance admin', to: '/attendance/manage', icon: CalendarCheck, manager: true },
+  { label: 'Leave approvals', to: '/leave/approvals', icon: CircleCheckBig, manager: true },
+  { label: 'Leave types', to: '/leave/types', icon: Tags, manager: true },
+];
+
 const pageMeta = {
+  '/attendance': ['My attendance', 'Check in, check out and review your working hours'],
+  '/attendance/manage': ['Attendance admin', 'Review and correct attendance across the company'],
+  '/leave': ['My leave', 'Your leave balance, requests and history'],
+  '/leave/approvals': ['Leave approvals', 'Approve or reject employee leave requests'],
+  '/leave/types': ['Leave types', 'Configure leave policies and accrual'],
   '/': ['Overview', 'Your people operations at a glance'],
   '/employees': ['Employees', 'Manage employee records and information'],
   '/departments': ['Departments', 'Organise people into business units'],
@@ -27,7 +41,7 @@ const pageMeta = {
 export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const { user, logout } = useAuth();
+  const { user, logout, canManage } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const meta = pageMeta[location.pathname] || ['People workspace', 'HRMS management portal'];
@@ -52,6 +66,13 @@ export default function AppLayout() {
             <NavLink key={to} to={to} end={end} onClick={() => setMobileOpen(false)} className={({ isActive }) => `nav-link ${isActive ? 'nav-link-active' : ''}`}>
               <Icon size={18} strokeWidth={1.9} /><span>{label}</span>
               {to === '/employees' && <span className="nav-pill">HR</span>}
+            </NavLink>
+          ))}
+          <div className="workspace-label nav-section">TIME &amp; LEAVE</div>
+          {timeNavigation.filter((item) => !item.manager || canManage).map(({ label, to, icon: Icon, end, manager }) => (
+            <NavLink key={to} to={to} end={end} onClick={() => setMobileOpen(false)} className={({ isActive }) => `nav-link ${isActive ? 'nav-link-active' : ''}`}>
+              <Icon size={18} strokeWidth={1.9} /><span>{label}</span>
+              {manager && <span className="nav-pill">HR</span>}
             </NavLink>
           ))}
         </nav>
