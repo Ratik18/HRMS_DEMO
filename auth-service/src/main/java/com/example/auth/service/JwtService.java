@@ -2,11 +2,14 @@
 package com.example.auth.service;
 
 import java.util.Date;
+import java.util.List;
 
 import javax.crypto.SecretKey;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+
+import com.example.auth.model.User;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
@@ -28,7 +31,14 @@ public class JwtService {
         this.expirationMs = expirationMs;
     }
 
-    public String generateToken(String email) {
+    // Generate JWT with user ID, email and role
+    public String generateToken(User user) {
+
+        if (user == null || user.getId() == null
+                || user.getEmail() == null || user.getRole() == null) {
+            throw new IllegalArgumentException(
+                    "User ID, email and role are required to generate JWT");
+        }
 
         long currentTime = System.currentTimeMillis();
 
@@ -36,7 +46,9 @@ public class JwtService {
         Date expiration = new Date(currentTime + expirationMs);
 
         return Jwts.builder()
-                .subject(email)
+                .subject(user.getEmail())
+                .claim("userId", user.getId())
+                .claim("roles", List.of(user.getRole().name()))
                 .issuedAt(issuedAt)
                 .expiration(expiration)
                 .signWith(secretKey)

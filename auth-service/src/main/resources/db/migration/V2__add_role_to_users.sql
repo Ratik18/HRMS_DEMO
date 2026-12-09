@@ -1,0 +1,6 @@
+ALTER TABLE auth.users
+ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'EMPLOYEE';
+
+ALTER TABLE auth.users
+ADD CONSTRAINT chk_auth_users_role
+CHECK (role IN ('ADMIN', 'HR', 'EMPLOYEE'));
