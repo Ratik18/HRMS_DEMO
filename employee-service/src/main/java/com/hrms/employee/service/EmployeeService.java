@@ -1,6 +1,8 @@
 
 package com.hrms.employee.service;
 
+import com.hrms.employee.exception.ResourceNotFoundException;
+import com.hrms.employee.exception.DuplicateEmailException;
 import java.util.Optional;
 
 import com.hrms.employee.model.Employee;
@@ -42,18 +44,18 @@ public class EmployeeService {
     public Employee createEmployee(Employee employee) {
 
         if (employeeRepository.existsByEmail(employee.getEmail())) {
-            throw new RuntimeException("Employee email already exists");
+            throw new DuplicateEmailException("Employee email already exists");
         }
 
         Department department = departmentRepository.findById(
                 employee.getDepartment().getId())
                 .orElseThrow(() ->
-                    new RuntimeException("Department not found"));
+                    new ResourceNotFoundException("Department not found"));
 
         Designation designation = designationRepository.findById(
                 employee.getDesignation().getId())
                 .orElseThrow(() ->
-                    new RuntimeException("Designation not found"));
+                    new ResourceNotFoundException("Designation not found"));
 
         employee.setDepartment(department);
         employee.setDesignation(designation);
@@ -76,7 +78,7 @@ public class EmployeeService {
 
         return employeeRepository.findById(id)
                 .orElseThrow(() ->
-                    new RuntimeException("Employee not found: " + id));
+                    new ResourceNotFoundException("Employee not found: " + id));
     }
 
     // Get Employee By Email
@@ -97,18 +99,18 @@ public class EmployeeService {
         if (employeeWithEmail.isPresent()
                 && !employeeWithEmail.get().getId().equals(id)) {
 
-            throw new RuntimeException("Email already exists");
+            throw new DuplicateEmailException("Email already exists");
         }
 
         Department department = departmentRepository.findById(
                 updatedEmployee.getDepartment().getId())
                 .orElseThrow(() ->
-                    new RuntimeException("Department not found"));
+                    new ResourceNotFoundException("Department not found"));
 
         Designation designation = designationRepository.findById(
                 updatedEmployee.getDesignation().getId())
                 .orElseThrow(() ->
-                    new RuntimeException("Designation not found"));
+                    new ResourceNotFoundException("Designation not found"));
 
         existing.setFirstName(updatedEmployee.getFirstName());
         existing.setLastName(updatedEmployee.getLastName());

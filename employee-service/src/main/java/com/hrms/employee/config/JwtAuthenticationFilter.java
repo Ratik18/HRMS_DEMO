@@ -23,7 +23,9 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -31,16 +33,25 @@ import java.util.stream.Collectors;
  *
  * What it does:
  *  1. Reads the "Authorization: Bearer <token>" header.
- *  2. Checks the token: signature (same secret as the auth-service) and expiry.
- *  3. If the token is valid, marks the request as authenticated (user = token subject).
- *  4. If there is no token, or it is invalid/expired, it does nothing, so the request
- *     stays unauthenticated and SecurityConfig answers 401 for protected URLs.
+ *  2. Validates the token: signature (same secret as the auth-service), expiry,
+ *     and the required claims (subject = user email, exp).
+ *  3. Reads the "roles" claim (ADMIN, HR, EMPLOYEE) and turns it into the Spring Security
+ *     authorities ROLE_ADMIN, ROLE_HR, ROLE_EMPLOYEE.
+ *  4. Puts the authenticated user into the Spring Security context.
+ *  5. If there is no token, or it is invalid/expired, it does nothing, so the request stays
+ *     unauthenticated and SecurityConfig answers 401.
  *
- * The employee-service never logs anyone in; the auth-service issues the tokens.
+ * The employee-service never issues tokens; the auth-service does.
+ * Who may call which endpoint is decided by SecurityConfig and the @PreAuthorize rules
+ * on the controllers.
  */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String BEARER_PREFIX = "Bearer ";
+    private static final String ROLE_PREFIX = "ROLE_";
+
+    // the only roles the HRMS knows about
+    private static final Set<String> KNOWN_ROLES = Set.of("ADMIN", "HR", "EMPLOYEE");
 
     private final JwtDecoder jwtDecoder;
 
@@ -62,14 +73,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String token = header.substring(BEARER_PREFIX.length()).trim();
 
             try {
-                Jwt jwt = jwtDecoder.decode(token);      // throws if signature is wrong or token expired
-                String username = jwt.getSubject();      // the user's email, set by the auth-service
+                Jwt jwt = jwtDecoder.decode(token);   // throws if the signature is wrong or the token is expired
 
-                if (username != null
+                String email = jwt.getSubject();      // the user's email, set by the auth-service
+                boolean hasRequiredClaims = email != null && !email.isBlank()
+                        && jwt.getExpiresAt() != null;
+
+                if (hasRequiredClaims
                         && SecurityContextHolder.getContext().getAuthentication() == null) {
 
                     UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(username, null, extractAuthorities(jwt));
+                            new UsernamePasswordAuthenticationToken(email, null, extractAuthorities(jwt));
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                     SecurityContextHolder.getContext().setAuthentication(authentication);
@@ -83,7 +97,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    // Optional: if the token carries a "roles" (list) or "role" claim, turn it into ROLE_xxx authorities
+    // "roles": ["HR"] (or "role": "HR")  ->  ROLE_HR. Unknown values are ignored.
     private Collection<GrantedAuthority> extractAuthorities(Jwt jwt) {
         List<String> roles = jwt.getClaimAsStringList("roles");
         if (roles == null) {
@@ -92,11 +106,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (roles == null) {
             return List.of();
         }
-        return roles.stream()
+
+        Set<String> normalized = roles.stream()
                 .filter(role -> role != null && !role.isBlank())
-                .map(String::trim)
-                .map(role -> role.startsWith("ROLE_") ? role : "ROLE_" + role)
-                .map(role -> (GrantedAuthority) new SimpleGrantedAuthority(role))
+                .map(role -> role.trim().toUpperCase())
+                .map(role -> role.startsWith(ROLE_PREFIX) ? role.substring(ROLE_PREFIX.length()) : role)
+                .filter(KNOWN_ROLES::contains)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        return normalized.stream()
+                .map(role -> (GrantedAuthority) new SimpleGrantedAuthority(ROLE_PREFIX + role))
                 .collect(Collectors.toList());
     }
 

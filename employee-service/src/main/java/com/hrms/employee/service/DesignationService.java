@@ -1,5 +1,7 @@
 package com.hrms.employee.service;
 
+import com.hrms.employee.exception.ResourceNotFoundException;
+import com.hrms.employee.exception.DuplicateEmailException;
 import com.hrms.employee.model.Designation;
 import com.hrms.employee.repository.DesignationRepository;
 
@@ -20,7 +22,7 @@ public class DesignationService {
 
         if (designationRepository.existsByTitleIgnoreCase(
                 designation.getTitle())) {
-            throw new RuntimeException("Designation already exists");
+            throw new DuplicateEmailException("Designation already exists");
         }
 
         return designationRepository.save(designation);
@@ -33,7 +35,7 @@ public class DesignationService {
     public Designation getDesignationById(Long id) {
         return designationRepository.findById(id)
                 .orElseThrow(() ->
-                    new RuntimeException("Designation not found: " + id));
+                    new ResourceNotFoundException("Designation not found: " + id));
     }
 
     public Designation updateDesignation(Long id, Designation updated) {
@@ -43,7 +45,7 @@ public class DesignationService {
         if (!existing.getTitle().equalsIgnoreCase(updated.getTitle())
                 && designationRepository.existsByTitleIgnoreCase(
                         updated.getTitle())) {
-            throw new RuntimeException("Designation already exists");
+            throw new DuplicateEmailException("Designation already exists");
         }
 
         existing.setTitle(updated.getTitle());
