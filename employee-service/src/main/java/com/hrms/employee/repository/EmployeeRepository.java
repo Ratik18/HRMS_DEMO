@@ -23,4 +23,7 @@ public interface EmployeeRepository
 
     Page<Employee> findByStatus(
             EmploymentStatus status, Pageable pageable);
+
+    // Used for the own-profile check: does this employee id belong to this email?
+    boolean existsByIdAndEmailIgnoreCase(Long id, String email);
 }

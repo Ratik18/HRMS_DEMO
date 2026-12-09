@@ -4,14 +4,16 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import com.hrms.employee.model.Department;
 import com.hrms.employee.service.DepartmentService;
 
-
+/** Department management: ADMIN and HR only. EMPLOYEE gets 403 on every endpoint. */
 @RestController
 @RequestMapping("/api/departments")
+@PreAuthorize("hasAnyRole('ADMIN','HR')")
 public class DepartmentController {
 
     private final DepartmentService departmentService;

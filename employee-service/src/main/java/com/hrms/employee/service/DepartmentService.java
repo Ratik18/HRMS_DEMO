@@ -1,5 +1,7 @@
 package com.hrms.employee.service;
 
+import com.hrms.employee.exception.ResourceNotFoundException;
+import com.hrms.employee.exception.DuplicateEmailException;
 import com.hrms.employee.model.Department;
 import com.hrms.employee.repository.DepartmentRepository;
 
@@ -21,7 +23,7 @@ public class DepartmentService {
 
         if (departmentRepository.existsByNameIgnoreCase(
                 department.getName())) {
-            throw new RuntimeException("Department already exists");
+            throw new DuplicateEmailException("Department already exists");
         }
 
         return departmentRepository.save(department);
@@ -36,7 +38,7 @@ public class DepartmentService {
     public Department getDepartmentById(Long id) {
         return departmentRepository.findById(id)
                 .orElseThrow(() ->
-                    new RuntimeException("Department not found with ID: " + id));
+                    new ResourceNotFoundException("Department not found with ID: " + id));
     }
 
     // Update Department
@@ -47,7 +49,7 @@ public class DepartmentService {
         if (!existing.getName().equalsIgnoreCase(updatedDepartment.getName())
                 && departmentRepository.existsByNameIgnoreCase(
                         updatedDepartment.getName())) {
-            throw new RuntimeException("Department name already exists");
+            throw new DuplicateEmailException("Department name already exists");
         }
 
         existing.setName(updatedDepartment.getName());

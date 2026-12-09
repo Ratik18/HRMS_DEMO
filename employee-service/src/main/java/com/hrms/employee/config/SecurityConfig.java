@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -17,13 +18,17 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 
 /**
- * Security rules for the employee-service:
- *  - every API needs a valid JWT (issued by the auth-service)
+ * Security rules for the employee-service (RBAC):
+ *  - every API needs a valid JWT (issued by the auth-service) that carries one of the
+ *    roles ADMIN, HR or EMPLOYEE
  *  - only the health/info actuator endpoints are public
  *  - no sessions, no login form: the JWT is sent on every request
+ *  - the detailed rule for each endpoint is written as @PreAuthorize on the controllers
+ *    (see docs/RBAC_PROTECTED_ENDPOINTS.md)
  */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     // same secret as the auth-service (see application.yml)
@@ -41,6 +46,8 @@ public class SecurityConfig {
                     session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                    // a valid token WITHOUT a known role is rejected (403) on every API
+                    .requestMatchers("/api/**").hasAnyRole("ADMIN", "HR", "EMPLOYEE")
                     .anyRequest().authenticated())
             .exceptionHandling(ex -> ex
                     // no / bad / expired token -> 401
