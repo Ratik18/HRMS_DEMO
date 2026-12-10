@@ -53,6 +53,11 @@ spring:
               uri: lb://hrms-leave-service
               predicates:
                 - Path=/api/leaves/**
+           # Leave Types
+            - id: leave-types-service
+              uri: lb://hrms-leave-service
+              predicates:
+                - Path=/api/leave-types,/api/leave-types/**
 
 eureka:
   instance:
