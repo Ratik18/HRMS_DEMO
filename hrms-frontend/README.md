@@ -99,3 +99,24 @@ npm run build
 ```
 
 The production build is written to `dist/`.
+
+
+## Attendance & Leave modules
+
+New screens (all calls go through the API Gateway):
+
+| Route | Who | Backend |
+|---|---|---|
+| `/attendance` | everyone | check-in/out, `GET /api/attendance/my` |
+| `/attendance/manage` | HR/Admin | `GET /api/attendance`, `PUT /api/attendance/{id}/correction`, `GET /api/attendance/reports/summary/{employeeId}` |
+| `/leave` | everyone | balance, apply, history, cancel (`/api/leaves/...`) |
+| `/leave/approvals` | HR/Admin | `GET /api/leaves?status=`, approve / reject |
+| `/leave/types` | HR/Admin | `/api/leave-types` CRUD |
+
+HR/Admin menu items are shown when the JWT has a `roles`/`role` claim containing HR, ADMIN or MANAGER.
+If the token has no role claim at all, they stay visible and the backend decides.
+
+### Backend prerequisites
+1. Gateway: add a route for `/api/leave-types/**` -> `lb://hrms-leave-service`.
+2. Attendance service expects the JWT subject to be a numeric employee id and a `roles` claim; the auth
+   service currently issues the email as subject and no roles.

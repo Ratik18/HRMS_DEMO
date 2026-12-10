@@ -7,6 +7,12 @@ import DashboardPage from './pages/DashboardPage';
 import EmployeesPage from './pages/EmployeesPage';
 import DirectoryPage from './pages/DirectoryPage';
 import OnboardingPage from './pages/OnboardingPage';
+import ManagerRoute from './components/ManagerRoute';
+import AttendancePage from './pages/AttendancePage';
+import ManageAttendancePage from './pages/ManageAttendancePage';
+import LeavePage from './pages/LeavePage';
+import LeaveApprovalsPage from './pages/LeaveApprovalsPage';
+import LeaveTypesPage from './pages/LeaveTypesPage';
 
 export default function App() {
   return (
@@ -20,6 +26,13 @@ export default function App() {
           <Route path="departments" element={<DirectoryPage kind="department" />} />
           <Route path="designations" element={<DirectoryPage kind="designation" />} />
           <Route path="onboarding" element={<OnboardingPage />} />
+          <Route path="attendance" element={<AttendancePage />} />
+          <Route path="leave" element={<LeavePage />} />
+          <Route element={<ManagerRoute />}>
+            <Route path="attendance/manage" element={<ManageAttendancePage />} />
+            <Route path="leave/approvals" element={<LeaveApprovalsPage />} />
+            <Route path="leave/types" element={<LeaveTypesPage />} />
+          </Route>
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
