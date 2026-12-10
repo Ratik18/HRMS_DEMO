@@ -20,4 +20,7 @@ public interface OnboardingChecklistRepository
     // Count completed or pending tasks
     long countByEmployee_IdAndStatus(
             Long employeeId, TaskStatus status);
+
+    // Used for the own-task check: is this task assigned to the employee with this email?
+    boolean existsByIdAndEmployee_EmailIgnoreCase(Long id, String email);
 }

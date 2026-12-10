@@ -48,6 +48,7 @@ spring:
               predicates:
                 - Path=/api/attendance,/api/attendance/**
 
+
             # Leave Service
             - id: leave-service
               uri: lb://hrms-leave-service

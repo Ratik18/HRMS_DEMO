@@ -1,5 +1,6 @@
 package com.example.leave.repository;
 
+
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -34,13 +35,13 @@ public interface LeaveRequestRepository
 
     // Check whether an employee has an overlapping leave request
     @Query("""
-        SELECT CASE WHEN COUNT(l) > 0 THEN true ELSE false END
-        FROM LeaveRequest l
-        WHERE l.employeeId = :employeeId
-          AND l.status IN :statuses
-          AND l.startDate <= :endDate
-          AND l.endDate >= :startDate
-    """)
+            SELECT CASE WHEN COUNT(l) > 0 THEN true ELSE false END
+            FROM LeaveRequest l
+            WHERE l.employeeId = :employeeId
+              AND l.status IN :statuses
+              AND l.startDate <= :endDate
+              AND l.endDate >= :startDate
+            """)
     boolean existsOverlappingRequest(
             @Param("employeeId") Long employeeId,
             @Param("startDate") LocalDate startDate,
@@ -51,10 +52,10 @@ public interface LeaveRequestRepository
     // Lock a leave request while processing approval or rejection
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
-        SELECT l
-        FROM LeaveRequest l
-        WHERE l.id = :id
-    """)
+            SELECT l
+            FROM LeaveRequest l
+            WHERE l.id = :id
+            """)
     Optional<LeaveRequest> findByIdForUpdate(
             @Param("id") Long id);
 }

@@ -4,13 +4,16 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import com.hrms.employee.model.Designation;
 import com.hrms.employee.service.DesignationService;
 
+/** Designation management: ADMIN and HR only. EMPLOYEE gets 403 on every endpoint. */
 @RestController
 @RequestMapping("/api/designations")
+@PreAuthorize("hasAnyRole('ADMIN','HR')")
 public class DesignationController {
 
     private final DesignationService designationService;

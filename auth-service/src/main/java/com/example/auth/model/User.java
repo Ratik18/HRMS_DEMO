@@ -1,4 +1,3 @@
-
 package com.example.auth.model;
 
 import com.example.auth.enums.Role;
@@ -65,5 +64,11 @@ public class User {
 
     public void setRole(Role role) {
         this.role = role;
+    }
+
+    // Temporary: employeeId == userId. Not stored in DB, so no migration is needed.
+    // Replace with a real employee_id column/mapping once the team decides.
+    public Long getEmployeeId() {
+        return id;
     }
 }
