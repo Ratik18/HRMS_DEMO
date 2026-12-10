@@ -4,17 +4,19 @@ import java.util.List;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.example.leave.dto.LeaveTypeResponse;
 import com.example.leave.model.LeaveType;
 import com.example.leave.repository.LeaveTypeRepository;
+
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/leave-types")
@@ -22,80 +24,67 @@ public class LeaveTypeController {
 
     private final LeaveTypeRepository leaveTypeRepository;
 
-    public LeaveTypeController(LeaveTypeRepository leaveTypeRepository) {
+    public LeaveTypeController(
+            LeaveTypeRepository leaveTypeRepository) {
         this.leaveTypeRepository = leaveTypeRepository;
     }
 
-    // Get all Leave Types
+    // ADMIN, HR and EMPLOYEE can view all leave types
     @GetMapping
-    public ResponseEntity<List<LeaveType>> getAllLeaveTypes() {
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR', 'EMPLOYEE')")
+    public ResponseEntity<List<LeaveTypeResponse>> getAllLeaveTypes() {
 
-        List<LeaveType> leaveTypes = leaveTypeRepository.findAll();
+        List<LeaveTypeResponse> response =
+                leaveTypeRepository.findAll()
+                        .stream()
+                        .map(this::convertToResponse)
+                        .toList();
 
-        return ResponseEntity.ok(leaveTypes);
+        return ResponseEntity.ok(response);
     }
 
-    // Create a new Leave Type
-    @PostMapping("/create")
-    public ResponseEntity<LeaveType> createLeaveType(
-            @RequestBody LeaveType leaveType) {
+    // Only ADMIN and HR can create leave types
+    @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
+    public ResponseEntity<LeaveTypeResponse> createLeaveType(
+            @Valid @RequestBody LeaveType leaveType) {
 
-        LeaveType savedLeaveType = leaveTypeRepository.save(leaveType);
+        LeaveType savedLeaveType =
+                leaveTypeRepository.save(leaveType);
 
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(savedLeaveType);
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(convertToResponse(savedLeaveType));
     }
 
-    // Get Leave Type by ID
+    // ADMIN, HR and EMPLOYEE can view leave type by ID
     @GetMapping("/{id}")
-    public ResponseEntity<LeaveType> getLeaveTypeById(
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR', 'EMPLOYEE')")
+    public ResponseEntity<LeaveTypeResponse> getLeaveTypeById(
             @PathVariable Long id) {
 
-        return leaveTypeRepository.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
-    }
-
-    // Update Leave Type
-    @PutMapping("/{id}")
-    public ResponseEntity<LeaveType> updateLeaveType(
-            @PathVariable Long id,
-            @RequestBody LeaveType updatedLeaveType) {
-
-        return leaveTypeRepository.findById(id)
-                .map(existingLeaveType -> {
-
-                    existingLeaveType.setCode(updatedLeaveType.getCode());
-                    existingLeaveType.setName(updatedLeaveType.getName());
-
-                    existingLeaveType.setAccrualRatePerMonth(
-                            updatedLeaveType.getAccrualRatePerMonth());
-
-                    existingLeaveType.setMaxCarryForward(
-                            updatedLeaveType.getMaxCarryForward());
-
-                    existingLeaveType.setIsPaid(
-                            updatedLeaveType.getIsPaid());
-
-                    LeaveType savedLeaveType =
-                            leaveTypeRepository.save(existingLeaveType);
-
-                    return ResponseEntity.ok(savedLeaveType);
-                })
-                .orElse(ResponseEntity.notFound().build());
-    }
-
-    // Delete Leave Type
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteLeaveType(
-            @PathVariable Long id) {
-
-        if (!leaveTypeRepository.existsById(id)) {
-            return ResponseEntity.notFound().build();
+        if (id == null || id <= 0) {
+            return ResponseEntity.badRequest().build();
         }
 
-        leaveTypeRepository.deleteById(id);
+        return leaveTypeRepository.findById(id)
+                .map(leaveType ->
+                        ResponseEntity.ok(
+                                convertToResponse(leaveType)))
+                .orElseGet(() ->
+                        ResponseEntity.notFound().build());
+    }
 
-        return ResponseEntity.noContent().build();
+    // Convert entity into response DTO
+    private LeaveTypeResponse convertToResponse(
+            LeaveType leaveType) {
+
+        return new LeaveTypeResponse(
+                leaveType.getId(),
+                leaveType.getCode(),
+                leaveType.getName(),
+                leaveType.getAccrualRatePerMonth(),
+                leaveType.getMaxCarryForward(),
+                leaveType.getIsPaid());
     }
 }

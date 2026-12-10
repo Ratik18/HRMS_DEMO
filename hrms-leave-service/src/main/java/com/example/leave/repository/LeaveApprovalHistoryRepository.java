@@ -1,6 +1,5 @@
 package com.example.leave.repository;
 
-
 import java.util.List;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,9 +13,9 @@ public interface LeaveApprovalHistoryRepository
 
     // Find approval history for a particular leave request
     List<LeaveApprovalHistory>
-        findByLeaveRequestIdOrderByActionAtDesc(Long leaveRequestId);
+            findByLeaveRequestIdOrderByActionAtDesc(Long leaveRequestId);
 
     // Find all actions performed by an approver
     List<LeaveApprovalHistory>
-        findByApproverIdOrderByActionAtDesc(Long approverId);
+            findByApproverIdOrderByActionAtDesc(Long approverId);
 }
