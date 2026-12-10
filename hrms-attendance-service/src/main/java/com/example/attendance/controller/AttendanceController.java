@@ -97,15 +97,17 @@ public ResponseEntity<AttendanceResponse> checkIn(
                 attendanceService.correctAttendance(id, request));
     }
 
+    // employeeId comes from the verified JWT (authentication name), never from the client
     private Long getEmployeeId(Authentication authentication) {
-
-        if (authentication == null ||
-                !authentication.isAuthenticated()) {
+        if (authentication == null || !authentication.isAuthenticated()) {
             throw new org.springframework.security.authentication
-                    .AuthenticationCredentialsNotFoundException(
-                            "User not authenticated");
+                    .AuthenticationCredentialsNotFoundException("User not authenticated");
         }
-
-        return Long.valueOf(authentication.getName());
+        try {
+            return Long.valueOf(authentication.getName());
+        } catch (NumberFormatException e) {
+            throw new org.springframework.security.access
+                    .AccessDeniedException("No employee profile is linked to this account");
+        }
     }
 }

@@ -8,7 +8,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:${DB_PORT:5432}/hrms_auth_db
     username: postgres
-    password: pass123
+    password: Bhumi@570
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -35,5 +35,5 @@ eureka:
 
 security:
   jwt:
-    secret: "FfibNfnZQbrlWQmmCt7aXnvSOtM0T3KLkpB350V+M/Y="
+    secret: "S15Yo2dWDHDyG7lDQE+y6U/Ej7xy6l/W2E1sY7mp2T0="
     expiration-ms: 3600000

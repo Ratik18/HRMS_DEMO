@@ -1,4 +1,3 @@
-
 package com.example.auth.service;
 
 import java.util.Date;
@@ -31,7 +30,7 @@ public class JwtService {
         this.expirationMs = expirationMs;
     }
 
-    // Generate JWT with user ID, email and role
+    // Generate JWT with user ID, employee ID, email and role
     public String generateToken(User user) {
 
         if (user == null || user.getId() == null
@@ -45,12 +44,18 @@ public class JwtService {
         Date issuedAt = new Date(currentTime);
         Date expiration = new Date(currentTime + expirationMs);
 
-        return Jwts.builder()
+        var builder = Jwts.builder()
                 .subject(user.getEmail())
                 .claim("userId", user.getId())
                 .claim("roles", List.of(user.getRole().name()))
                 .issuedAt(issuedAt)
-                .expiration(expiration)
+                .expiration(expiration);
+
+        if (user.getEmployeeId() != null) {
+            builder.claim("employeeId", user.getEmployeeId());
+        }
+
+        return builder
                 .signWith(secretKey)
                 .compact();
     }
@@ -58,4 +63,4 @@ public class JwtService {
     public long getExpirationSeconds() {
         return expirationMs / 1000;
     }
-}
+} 
