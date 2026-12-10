@@ -1,5 +1,10 @@
 package com.example.leave.service;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,7 +39,8 @@ public class LeaveApprovalService {
         this.leaveBalanceService = leaveBalanceService;
     }
 
-    // Approve a leave request
+    // Only ADMIN and HR can approve leave requests
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
     public LeaveResponse approveLeave(
             Long leaveId,
             Long approverId,
@@ -48,7 +54,8 @@ public class LeaveApprovalService {
         );
     }
 
-    // Reject a leave request
+    // Only ADMIN and HR can reject leave requests
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
     public LeaveResponse rejectLeave(
             Long leaveId,
             Long approverId,
@@ -69,11 +76,11 @@ public class LeaveApprovalService {
             LeaveDecisionRequest request,
             LeaveStatus decision) {
 
-        if (leaveId == null) {
+        if (leaveId == null || leaveId <= 0) {
             throw new LeaveException("Invalid leave request ID");
         }
 
-        if (approverId == null) {
+        if (approverId == null || approverId <= 0) {
             throw new LeaveException("Invalid approver ID");
         }
 
@@ -96,18 +103,13 @@ public class LeaveApprovalService {
             );
         }
 
-        // Deduct balance only when approving
+        // Deduct leave balance only when approving
         if (decision == LeaveStatus.APPROVED) {
 
-            leaveBalanceService.deductBalance(
-                    leaveRequest.getEmployeeId(),
-                    leaveRequest.getLeaveTypeId(),
-                    leaveRequest.getStartDate().getYear(),
-                    leaveRequest.getTotalDays()
-            );
+            deductLeaveBalanceForEachYear(leaveRequest);
         }
 
-        // Update the leave request
+        // Update leave request
         leaveRequest.setStatus(decision);
         leaveRequest.setApproverId(approverId);
         leaveRequest.setDecisionComment(request.comment());
@@ -126,6 +128,49 @@ public class LeaveApprovalService {
         leaveApprovalHistoryRepository.save(history);
 
         return convertToResponse(updatedRequest);
+    }
+
+    // Deduct leave balance separately for each calendar year
+    private void deductLeaveBalanceForEachYear(
+            LeaveRequest leaveRequest) {
+
+        LocalDate startDate = leaveRequest.getStartDate();
+        LocalDate endDate = leaveRequest.getEndDate();
+
+        if (startDate == null || endDate == null
+                || endDate.isBefore(startDate)) {
+            throw new LeaveException("Invalid leave request dates");
+        }
+
+        LocalDate currentDate = startDate;
+
+        while (!currentDate.isAfter(endDate)) {
+
+            int year = currentDate.getYear();
+
+            LocalDate yearEnd = LocalDate.of(year, 12, 31);
+
+            LocalDate periodEnd = endDate.isBefore(yearEnd)
+                    ? endDate
+                    : yearEnd;
+
+            long days = ChronoUnit.DAYS.between(
+                    currentDate,
+                    periodEnd
+            ) + 1;
+
+            BigDecimal daysForYear =
+                    BigDecimal.valueOf(days).setScale(2);
+
+            leaveBalanceService.deductBalance(
+                    leaveRequest.getEmployeeId(),
+                    leaveRequest.getLeaveTypeId(),
+                    year,
+                    daysForYear
+            );
+
+            currentDate = periodEnd.plusDays(1);
+        }
     }
 
     // Convert entity into response DTO

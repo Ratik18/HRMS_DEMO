@@ -1,10 +1,20 @@
 package com.example.leave.model;
 
-
-
 import java.math.BigDecimal;
 
-import jakarta.persistence.*;
+import com.example.leave.exception.LeaveException;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 
 @Entity
 @Table(
@@ -12,7 +22,11 @@ import jakarta.persistence.*;
     schema = "leave_management",
     uniqueConstraints = {
         @UniqueConstraint(
-            columnNames = {"employee_id", "leave_type_id", "year"}
+            columnNames = {
+                "employee_id",
+                "leave_type_id",
+                "year"
+            }
         )
     }
 )
@@ -29,18 +43,20 @@ public class LeaveBalance {
     @JoinColumn(name = "leave_type_id", nullable = false)
     private LeaveType leaveType;
 
+    @Column(name = "year", nullable = false)
     private Integer year;
 
-    @Column(nullable = false, precision = 10, scale = 2)
+    @Column(name = "balance", nullable = false, precision = 5, scale = 2)
     private BigDecimal balance;
 
-    @Column(nullable = false, precision = 10, scale = 2)
-    private BigDecimal consumed;
+    @Column(name = "consumed", nullable = false, precision = 5, scale = 2)
+    private BigDecimal consumed = BigDecimal.ZERO;
 
-    @Column(nullable = false, precision = 10, scale = 2)
-    private BigDecimal reserved;
+    @Column(name = "reserved", nullable = false, precision = 5, scale = 2)
+    private BigDecimal reserved = BigDecimal.ZERO;
 
     @Version
+    @Column(name = "version", nullable = false)
     private Long version;
 
     public LeaveBalance() {
@@ -48,15 +64,20 @@ public class LeaveBalance {
 
     public void reserve(BigDecimal days) {
 
-        if (days == null || days.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Days must be positive");
+        validateDays(days);
+
+        if (balance == null || consumed == null || reserved == null) {
+            throw new LeaveException(
+                "Leave balance values cannot be null"
+            );
         }
 
-        BigDecimal available = balance.subtract(consumed)
-                                      .subtract(reserved);
+        BigDecimal available = balance
+                .subtract(consumed)
+                .subtract(reserved);
 
         if (available.compareTo(days) < 0) {
-            throw new IllegalArgumentException(
+            throw new LeaveException(
                 "Insufficient leave balance"
             );
         }
@@ -66,9 +87,11 @@ public class LeaveBalance {
 
     public void confirmDeduction(BigDecimal days) {
 
-        if (days == null || days.compareTo(BigDecimal.ZERO) <= 0
+        validateDays(days);
+
+        if (reserved == null || consumed == null
                 || reserved.compareTo(days) < 0) {
-            throw new IllegalArgumentException(
+            throw new LeaveException(
                 "Invalid reservation amount"
             );
         }
@@ -79,9 +102,10 @@ public class LeaveBalance {
 
     public void releaseReservation(BigDecimal days) {
 
-        if (days == null || days.compareTo(BigDecimal.ZERO) <= 0
-                || reserved.compareTo(days) < 0) {
-            throw new IllegalArgumentException(
+        validateDays(days);
+
+        if (reserved == null || reserved.compareTo(days) < 0) {
+            throw new LeaveException(
                 "Invalid reservation amount"
             );
         }
@@ -89,7 +113,14 @@ public class LeaveBalance {
         reserved = reserved.subtract(days);
     }
 
-    // Getters and Setters
+    private void validateDays(BigDecimal days) {
+
+        if (days == null || days.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new LeaveException(
+                "Leave days must be greater than zero"
+            );
+        }
+    }
 
     public Long getId() {
         return id;
