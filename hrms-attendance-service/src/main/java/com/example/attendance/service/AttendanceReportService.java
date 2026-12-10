@@ -13,7 +13,9 @@ import com.example.attendance.model.AttendanceRecord;
 import com.example.attendance.model.AttendanceStatus;
 import com.example.attendance.repository.AttendanceRepository;
 
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -42,6 +44,11 @@ public class AttendanceReportService {
         }
 
         LocalDate date = checkInTime.toLocalDate();
+
+        if (!date.equals(LocalDate.now())) {
+            throw new AttendanceException(
+                    "Check-in is allowed only for today. Ask HR to correct past dates");
+        }
 
         if (repository.existsByEmployeeIdAndAttendanceDate(
                 employeeId, date)) {
@@ -78,6 +85,11 @@ public class AttendanceReportService {
 
         LocalDate date = checkOutTime.toLocalDate();
 
+        if (!date.equals(LocalDate.now())) {
+            throw new AttendanceException(
+                    "Check-out is allowed only for today. Ask HR to correct past dates");
+        }
+
         AttendanceRecord record = repository
                 .findByEmployeeIdAndAttendanceDate(employeeId, date)
                 .orElseThrow(() -> new AttendanceException(
@@ -85,6 +97,11 @@ public class AttendanceReportService {
 
         if (record.getCheckOut() != null) {
             throw new AttendanceException("Already checked out");
+        }
+
+        if (record.getCheckIn() == null) {
+            throw new AttendanceException(
+                    "No check-in time recorded for today");
         }
 
         if (checkOutTime.isBefore(record.getCheckIn())) {
@@ -183,13 +200,18 @@ public class AttendanceReportService {
             throw new AttendanceException(
                     "Start date cannot be after end date");
         }
+
+        if (ChronoUnit.DAYS.between(startDate, endDate) > 366) {
+            throw new AttendanceException(
+                    "Date range cannot exceed 366 days");
+        }
     }
 
     // Convert Entity to DTO
     private AttendanceResponse convertToResponse(
             AttendanceRecord record) {
 
-        return new AttendanceResponse(
+        AttendanceResponse response = new AttendanceResponse(
                 record.getId(),
                 record.getEmployeeId(),
                 record.getAttendanceDate(),
@@ -198,5 +220,15 @@ public class AttendanceReportService {
                 record.getStatus(),
                 record.getRemarks()
         );
+
+        if (record.getCheckIn() != null && record.getCheckOut() != null) {
+            long minutes = Duration
+                    .between(record.getCheckIn(), record.getCheckOut())
+                    .toMinutes();
+            response.setWorkingMinutes(minutes);
+            response.setWorkingHours(Math.round(minutes / 60.0 * 100.0) / 100.0);
+        }
+
+        return response;
     }
 }
