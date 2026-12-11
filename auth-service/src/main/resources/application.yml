@@ -17,7 +17,7 @@ spring:
     open-in-view: false
     properties:
       hibernate:
-        default_schema: auth
+         default_schema: auth
 
   flyway:
     enabled: true
@@ -37,3 +37,10 @@ security:
   jwt:
     secret: "EA1txxQbFsiEi2twwOHxvRbi2/NQkIO9hj1QvdbHnFc="
     expiration-ms: 3600000
+
+# First ADMIN account (public sign-up is closed). Leave empty after the admin exists.
+# Set the environment variables BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD (min 8 characters).
+bootstrap:
+ admin:
+  email: ratik7178@gmail.com
+  password: Rati@123

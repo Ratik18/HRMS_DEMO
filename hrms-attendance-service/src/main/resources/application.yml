@@ -51,3 +51,7 @@ management:
   endpoint:
     health:
       show-details: always
+# JWT: MUST be the same secret the auth-service uses to sign tokens
+security:
+  jwt:
+    secret: "EA1txxQbFsiEi2twwOHxvRbi2/NQkIO9hj1QvdbHnFc="
