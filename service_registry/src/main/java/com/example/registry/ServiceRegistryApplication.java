@@ -13,3 +13,5 @@ public class ServiceRegistryApplication {
             ServiceRegistryApplication.class, args);
     }
 }
+
+

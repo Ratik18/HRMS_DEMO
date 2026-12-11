@@ -107,3 +107,10 @@ export function formatDays(value) {
 export function labelize(value) {
   return String(value || '—').toLowerCase().replace(/_/g, ' ');
 }
+
+// Working minutes for an attendance record: prefer the value computed by the attendance-service.
+export function recordMinutes(record) {
+  if (!record) return 0;
+  if (record.workingMinutes !== undefined && record.workingMinutes !== null) return Number(record.workingMinutes) || 0;
+  return workedMinutes(record.checkIn, record.checkOut);
+}

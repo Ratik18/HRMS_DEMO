@@ -5,12 +5,14 @@ import StatusBadge from '../components/StatusBadge';
 import { Alert, EmptyState, Loading } from '../components/Feedback';
 import { ATTENDANCE_STATUSES, attendanceService } from '../services/attendanceService';
 import { getApiError } from '../services/api';
-import { formatDate, formatDuration, formatTime, labelize, monthBounds, toDateInput, toDateTimeInput, weekday, workedMinutes } from '../utils/format';
+import { formatDate, formatDuration, formatTime, labelize, monthBounds, recordMinutes, toDateInput, toDateTimeInput, weekday } from '../utils/format';
+import { useEmployeeDirectory } from '../utils/hooks';
 
 const PAGE_SIZE = 12;
 
 export default function ManageAttendancePage() {
   const today = new Date();
+  const { nameOf, matches } = useEmployeeDirectory();
   const [range, setRange] = useState(() => ({ start: monthBounds(today.getFullYear(), today.getMonth()).start, end: toDateInput(today) }));
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -38,8 +40,8 @@ export default function ManageAttendancePage() {
 
   const filtered = useMemo(() => records
     .filter((r) => status === 'ALL' || r.status === status)
-    .filter((r) => !search.trim() || String(r.employeeId).includes(search.trim().replace('#', '')))
-    .sort((a, b) => String(b.attendanceDate).localeCompare(String(a.attendanceDate)) || a.employeeId - b.employeeId), [records, status, search]);
+    .filter((r) => matches(r.employeeId, search))
+    .sort((a, b) => String(b.attendanceDate).localeCompare(String(a.attendanceDate)) || a.employeeId - b.employeeId), [records, status, search, nameOf]);
   const pages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const visible = filtered.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
   const counts = useMemo(() => records.reduce((acc, r) => ({ ...acc, [r.status]: (acc[r.status] || 0) + 1 }), {}), [records]);
@@ -56,29 +58,29 @@ export default function ManageAttendancePage() {
     </div>
     <section className="panel table-panel">
       <div className="table-toolbar">
-        <div className="search-field"><Search size={17} /><input placeholder="Search by employee ID..." value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+        <div className="search-field"><Search size={17} /><input placeholder="Search by name or employee ID..." value={search} onChange={(e) => setSearch(e.target.value)} /></div>
         <select className="select-control filter-select" value={status} onChange={(e) => setStatus(e.target.value)}><option value="ALL">All statuses</option>{ATTENDANCE_STATUSES.map((s) => <option key={s} value={s}>{labelize(s)}</option>)}</select>
       </div>
       {loading ? <Loading label="Loading attendance..." /> : visible.length ? <>
         <div className="table-scroll"><table className="data-table">
           <thead><tr><th>EMPLOYEE</th><th>DATE</th><th>STATUS</th><th>CHECK IN</th><th>CHECK OUT</th><th>HOURS</th><th>REMARKS</th><th className="align-right">ACTIONS</th></tr></thead>
           <tbody>{visible.map((r) => <tr key={r.id}>
-            <td className="salary-cell">Employee #{r.employeeId}</td>
+            <td><div className="employee-cell"><div><strong>{nameOf(r.employeeId)}</strong><small>ID {r.employeeId}</small></div></div></td>
             <td><div className="employee-cell"><div><strong>{formatDate(r.attendanceDate)}</strong><small>{weekday(r.attendanceDate)}</small></div></div></td>
             <td><StatusBadge value={r.status} /></td><td>{formatTime(r.checkIn)}</td><td>{formatTime(r.checkOut)}</td>
-            <td>{formatDuration(workedMinutes(r.checkIn, r.checkOut))}</td><td className="remarks-cell" title={r.remarks || ''}>{r.remarks || '—'}</td>
+            <td>{formatDuration(recordMinutes(r))}</td><td className="remarks-cell" title={r.remarks || ''}>{r.remarks || '—'}</td>
             <td><div className="row-actions"><button className="icon-button" title="Employee summary" onClick={() => setSummaryFor(r.employeeId)}><BarChart3 size={16} /></button><button className="icon-button" title="Correct record" onClick={() => setEditing(r)}><Edit3 size={16} /></button></div></td>
           </tr>)}</tbody></table></div>
         <div className="table-footer"><span>Showing {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + visible.length} of {filtered.length}</span>
           <div className="pagination"><button className="icon-button" disabled={page === 0} onClick={() => setPage(page - 1)}><ChevronLeft size={16} /></button><span>Page {page + 1} of {pages}</span><button className="icon-button" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}><ChevronRight size={16} /></button></div></div>
       </> : <EmptyState title="No attendance records" description="Nothing matches the selected dates and filters." />}
     </section>
-    {editing && <CorrectionModal record={editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); setNotice('Attendance record corrected.'); await load(); }} />}
-    {summaryFor && <SummaryModal employeeId={summaryFor} range={range} onClose={() => setSummaryFor(null)} />}
+    {editing && <CorrectionModal record={editing} name={nameOf(editing.employeeId)} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); setNotice('Attendance record corrected.'); await load(); }} />}
+    {summaryFor && <SummaryModal employeeId={summaryFor} name={nameOf(summaryFor)} range={range} onClose={() => setSummaryFor(null)} />}
   </div>;
 }
 
-function CorrectionModal({ record, onClose, onSaved }) {
+function CorrectionModal({ record, name, onClose, onSaved }) {
   const [form, setForm] = useState({ checkIn: toDateTimeInput(record.checkIn), checkOut: toDateTimeInput(record.checkOut), status: record.status, remarks: record.remarks || '' });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -97,7 +99,7 @@ function CorrectionModal({ record, onClose, onSaved }) {
       await onSaved();
     } catch (err) { setError(getApiError(err)); setSaving(false); }
   };
-  return <Modal title="Correct attendance" subtitle={`Employee #${record.employeeId} · ${formatDate(day)}`} onClose={onClose}>
+  return <Modal title="Correct attendance" subtitle={`${name} · ${formatDate(day)}`} onClose={onClose}>
     <form className="form-stack" onSubmit={submit}>
       <div className="form-grid">
         <label className="form-field"><span>Check in</span><input type="datetime-local" min={`${day}T00:00`} max={`${day}T23:59`} value={form.checkIn} onChange={(e) => setForm({ ...form, checkIn: e.target.value })} /></label>
@@ -112,14 +114,15 @@ function CorrectionModal({ record, onClose, onSaved }) {
   </Modal>;
 }
 
-function SummaryModal({ employeeId, range, onClose }) {
+function SummaryModal({ employeeId, name, range, onClose }) {
   const [data, setData] = useState(null); const [error, setError] = useState('');
   useEffect(() => {
     attendanceService.summary(employeeId, range.start, range.end).then((r) => setData(r.data)).catch((e) => setError(getApiError(e)));
   }, [employeeId, range]);
   const items = data ? [['Present', data.totalPresent], ['Absent', data.totalAbsent], ['Half day', data.totalHalfDay], ['On leave', data.totalLeave], ['Holidays', data.totalHolidays], ['Week off', data.totalWeekOff]] : [];
-  return <Modal title="Attendance summary" subtitle={`Employee #${employeeId} · ${formatDate(range.start)} – ${formatDate(range.end)}`} onClose={onClose}>
+  return <Modal title="Attendance summary" subtitle={`${name} · ${formatDate(range.start)} – ${formatDate(range.end)}`} onClose={onClose}>
     {error && <Alert>{error}</Alert>}{!data && !error && <Loading label="Loading summary..." />}
-    {data && <div className="summary-grid">{items.map(([label, value]) => <div className="stat-card" key={label}><div className="stat-label">{label}</div><div className="stat-value">{value}</div></div>)}</div>}
+    {data && <div className="summary-grid">{items.map(([label, value]) => <div className="stat-card" key={label}><div className="stat-label">{label}</div><div className="stat-value">{value}</div></div>)}
+      <div className="stat-card summary-wide"><div className="stat-label">Working time</div><div className="stat-value stat-value-sm">{formatDuration(data.totalWorkingMinutes || 0)}</div><div className="stat-foot">{data.totalWorkingHours ?? 0} hours in this period</div></div></div>}
   </Modal>;
 }

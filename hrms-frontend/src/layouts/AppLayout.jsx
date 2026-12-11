@@ -3,29 +3,34 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   Bell, Building2, ChevronDown, ClipboardCheck, LayoutDashboard, LogOut,
   Menu, Network, Search, Users, X, BriefcaseBusiness,
-  CalendarCheck, CalendarDays, CalendarClock, Clock, CircleCheckBig, Tags,
+  CalendarCheck, CalendarDays, CalendarClock, Clock, CircleCheckBig, Tags, CircleUserRound, Scale,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { initials } from '../utils/format';
 
 
+// access: 'all' = every role, 'manager' = ADMIN/HR, 'employee' = EMPLOYEE role only
 const navigation = [
-  { label: 'Overview', to: '/', icon: LayoutDashboard, end: true },
-  { label: 'Employees', to: '/employees', icon: Users },
-  { label: 'Departments', to: '/departments', icon: Building2 },
-  { label: 'Designations', to: '/designations', icon: BriefcaseBusiness },
-  { label: 'Onboarding', to: '/onboarding', icon: ClipboardCheck },
+  { label: 'Overview', to: '/', icon: LayoutDashboard, end: true, access: 'all' },
+  { label: 'My profile', to: '/profile', icon: CircleUserRound, access: 'all' },
+  { label: 'Employees', to: '/employees', icon: Users, access: 'manager' },
+  { label: 'Departments', to: '/departments', icon: Building2, access: 'manager' },
+  { label: 'Designations', to: '/designations', icon: BriefcaseBusiness, access: 'manager' },
+  { label: 'Onboarding', to: '/onboarding', icon: ClipboardCheck, access: 'manager' },
 ];
 
 const timeNavigation = [
-  { label: 'My attendance', to: '/attendance', icon: Clock, end: true },
-  { label: 'My leave', to: '/leave', icon: CalendarDays, end: true },
-  { label: 'Attendance admin', to: '/attendance/manage', icon: CalendarCheck, manager: true },
-  { label: 'Leave approvals', to: '/leave/approvals', icon: CircleCheckBig, manager: true },
-  { label: 'Leave types', to: '/leave/types', icon: Tags, manager: true },
+  { label: 'My attendance', to: '/attendance', icon: Clock, end: true, access: 'all' },
+  { label: 'My leave', to: '/leave', icon: CalendarDays, end: true, access: 'employee' },
+  { label: 'Attendance admin', to: '/attendance/manage', icon: CalendarCheck, access: 'manager' },
+  { label: 'Leave approvals', to: '/leave/approvals', icon: CircleCheckBig, access: 'manager' },
+  { label: 'Leave balances', to: '/leave/balances', icon: Scale, access: 'manager' },
+  { label: 'Leave types', to: '/leave/types', icon: Tags, access: 'manager' },
 ];
 
 const pageMeta = {
+  '/profile': ['My profile', 'Your employee record and onboarding tasks'],
+  '/leave/balances': ['Leave balances', 'Allocate yearly leave balances to employees'],
   '/attendance': ['My attendance', 'Check in, check out and review your working hours'],
   '/attendance/manage': ['Attendance admin', 'Review and correct attendance across the company'],
   '/leave': ['My leave', 'Your leave balance, requests and history'],
@@ -41,7 +46,8 @@ const pageMeta = {
 export default function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const { user, logout, canManage } = useAuth();
+  const { user, logout, canManage, isEmployee, role } = useAuth();
+  const allowed = (item) => item.access === 'all' || (item.access === 'manager' && canManage) || (item.access === 'employee' && isEmployee);
   const navigate = useNavigate();
   const location = useLocation();
   const meta = pageMeta[location.pathname] || ['People workspace', 'HRMS management portal'];
@@ -62,17 +68,17 @@ export default function AppLayout() {
         </div>
         <div className="workspace-label">WORKSPACE</div>
         <nav className="side-nav">
-          {navigation.map(({ label, to, icon: Icon, end }) => (
+          {navigation.filter(allowed).map(({ label, to, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} onClick={() => setMobileOpen(false)} className={({ isActive }) => `nav-link ${isActive ? 'nav-link-active' : ''}`}>
               <Icon size={18} strokeWidth={1.9} /><span>{label}</span>
               {to === '/employees' && <span className="nav-pill">HR</span>}
             </NavLink>
           ))}
           <div className="workspace-label nav-section">TIME &amp; LEAVE</div>
-          {timeNavigation.filter((item) => !item.manager || canManage).map(({ label, to, icon: Icon, end, manager }) => (
+          {timeNavigation.filter(allowed).map(({ label, to, icon: Icon, end, access }) => (
             <NavLink key={to} to={to} end={end} onClick={() => setMobileOpen(false)} className={({ isActive }) => `nav-link ${isActive ? 'nav-link-active' : ''}`}>
               <Icon size={18} strokeWidth={1.9} /><span>{label}</span>
-              {manager && <span className="nav-pill">HR</span>}
+              {access === 'manager' && <span className="nav-pill">HR</span>}
             </NavLink>
           ))}
         </nav>
@@ -80,7 +86,7 @@ export default function AppLayout() {
           <div className="help-card"><div className="help-spark">✳</div><strong>People first.</strong><p>Keep your team information organised in one place.</p></div>
           <div className="sidebar-user">
             <div className="avatar avatar-sidebar">{initials(user?.email)}</div>
-            <div className="sidebar-user-copy"><strong>{user?.email?.split('@')[0] || 'Workspace user'}</strong><small>Signed in</small></div>
+            <div className="sidebar-user-copy"><strong>{user?.email?.split('@')[0] || 'Workspace user'}</strong><small>{role ? role.charAt(0) + role.slice(1).toLowerCase() : 'Signed in'}</small></div>
             <button className="icon-button sidebar-logout" title="Sign out" onClick={handleLogout}><LogOut size={17} /></button>
           </div>
         </div>

@@ -101,22 +101,42 @@ npm run build
 The production build is written to `dist/`.
 
 
-## Attendance & Leave modules
+## Roles and screens
 
-New screens (all calls go through the API Gateway):
+The login token carries `roles` (ADMIN, HR or EMPLOYEE). The menu and routes follow it; each backend service
+enforces the same rules again.
 
-| Route | Who | Backend |
-|---|---|---|
-| `/attendance` | everyone | check-in/out, `GET /api/attendance/my` |
-| `/attendance/manage` | HR/Admin | `GET /api/attendance`, `PUT /api/attendance/{id}/correction`, `GET /api/attendance/reports/summary/{employeeId}` |
-| `/leave` | everyone | balance, apply, history, cancel (`/api/leaves/...`) |
-| `/leave/approvals` | HR/Admin | `GET /api/leaves?status=`, approve / reject |
-| `/leave/types` | HR/Admin | `/api/leave-types` CRUD |
+| Screen | Route | ADMIN / HR | EMPLOYEE |
+|---|---|---|---|
+| Overview | `/` | company dashboard | personal home |
+| My profile (+ onboarding tasks, read-only) | `/profile` | if an employee record exists | yes |
+| Employees, Departments, Designations, Onboarding | `/employees` ... | yes | no |
+| My attendance (check in/out, month summary) | `/attendance` | yes | yes |
+| My leave (balance, apply, cancel) | `/leave` | no | yes |
+| Attendance admin (records, corrections, summaries) | `/attendance/manage` | yes | no |
+| Leave approvals | `/leave/approvals` | yes | no |
+| Leave balances (set per employee) | `/leave/balances` | yes | no |
+| Leave types (list, add) | `/leave/types` | yes | no |
 
-HR/Admin menu items are shown when the JWT has a `roles`/`role` claim containing HR, ADMIN or MANAGER.
-If the token has no role claim at all, they stay visible and the backend decides.
+Attendance and leave use the `employeeId` claim of the token, which must be set on the auth user for check-in,
+leave and balance calls to work.
 
-### Backend prerequisites
-1. Gateway: add a route for `/api/leave-types/**` -> `lb://hrms-leave-service`.
-2. Attendance service expects the JWT subject to be a numeric employee id and a `roles` claim; the auth
-   service currently issues the email as subject and no roles.
+### Backend prerequisite
+The API Gateway needs a route for `/api/leave-types/**` -> `lb://hrms-leave-service`, otherwise leave types
+(and the apply-leave form) cannot load.
+
+## Troubleshooting
+
+**"Invalid JWT token" / "Authentication required..." / "Not Found" on My attendance, My profile, My leave**
+1. All services must verify tokens with the same secret the auth-service signs with. At the moment
+   `auth-service` uses `EA1txx...` while employee, attendance and leave services use `FfibNf...`.
+   Put the same `security.jwt.secret` / `jwt.secret` value in all four, restart them, then sign out and sign in again.
+2. "Not Found" on My leave means the API Gateway has no route for `/api/leave-types/**` (add it, pointing at `lb://hrms-leave-service`).
+
+**How to get HR / Admin screens**
+Roles live in the auth database. Register normally (EMPLOYEE), then in `hrms_auth_db`:
+
+    UPDATE auth.users SET role = 'HR' WHERE email = 'hr@company.com';      -- or 'ADMIN'
+
+Sign out and sign in again so the new token carries the role. The sidebar then shows Employees, Departments,
+Designations, Onboarding, Attendance admin, Leave approvals, Leave balances and Leave types.

@@ -42,23 +42,6 @@ spring:
               predicates:
                 - Path=/api/onboarding/**
 
-            # Attendance Service
-            - id: attendance-service
-              uri: lb://hrms-attendance-service
-              predicates:
-                - Path=/api/attendance/**
-
-            # Leave Service
-            - id: leave-service
-              uri: lb://hrms-leave-service
-              predicates:
-                - Path=/api/leaves/**
-           # Leave Types
-            - id: leave-types-service
-              uri: lb://hrms-leave-service
-              predicates:
-                - Path=/api/leave-types,/api/leave-types/**
-
 eureka:
   instance:
     prefer-ip-address: true
