@@ -68,7 +68,7 @@ export default function DashboardPage() {
           <Link to="/departments" className="distribution-link">Explore departments <ArrowUpRight size={15}/></Link>
         </section>
       </div>
-      <section className="quick-actions"><div><div className="eyebrow">KEEP THINGS MOVING</div><h2>Quick actions</h2></div><div className="quick-action-grid"><QuickAction icon={UserPlus} title="Add employee" description="Create a new employee record" to="/employees"/><QuickAction icon={Building2} title="Add department" description="Organise your teams" to="/departments"/><QuickAction icon={CalendarDays} title="Onboarding tasks" description="Track new joiner progress" to="/onboarding"/><QuickAction icon={Clock} title="Mark attendance" description="Check in or out for today" to="/attendance"/><QuickAction icon={CalendarPlus} title="Apply for leave" description="Request time off" to="/leave"/></div></section>
+      <section className="quick-actions"><div><div className="eyebrow">KEEP THINGS MOVING</div><h2>Quick actions</h2></div><div className="quick-action-grid"><QuickAction icon={UserPlus} title="Add employee" description="Create a new employee record" to="/employees"/><QuickAction icon={Building2} title="Add department" description="Organise your teams" to="/departments"/><QuickAction icon={CalendarDays} title="Onboarding tasks" description="Track new joiner progress" to="/onboarding"/><QuickAction icon={Clock} title="Mark attendance" description="Check in or out for today" to="/attendance"/><QuickAction icon={CalendarPlus} title="Review leave requests" description="Approve or reject pending leave" to="/leave/approvals"/></div></section>
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { attendanceService } from '../services/attendanceService';
 import { getApiError } from '../services/api';
 import { useNow } from '../utils/hooks';
 import {
-  formatDate, formatDuration, formatTime, monthBounds, toDateInput, toLocalDateTime, weekday, workedMinutes,
+  formatDate, formatDuration, formatTime, monthBounds, recordMinutes, toDateInput, toLocalDateTime, weekday, workedMinutes,
 } from '../utils/format';
 
 const NON_WORKING = ['HOLIDAY', 'WEEK_OFF', 'ON_LEAVE', 'ABSENT'];
@@ -16,6 +16,7 @@ export default function AttendancePage() {
   const todayStr = toDateInput(now);
   const [cursor, setCursor] = useState(() => ({ year: new Date().getFullYear(), month: new Date().getMonth() }));
   const [records, setRecords] = useState([]);
+  const [apiSummary, setApiSummary] = useState(null);
   const [todayRecord, setTodayRecord] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -35,11 +36,15 @@ export default function AttendancePage() {
   const loadMonth = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await attendanceService.my(start, end);
-      setRecords(Array.isArray(response.data) ? response.data : []);
+      // The list and the server-side summary (counts + working hours) for the same month
+      const [list, summary] = await Promise.allSettled([attendanceService.my(start, end), attendanceService.mySummary(start, end)]);
+      if (list.status === 'rejected') throw list.reason;
+      setRecords(Array.isArray(list.value.data) ? list.value.data : []);
+      setApiSummary(summary.status === 'fulfilled' ? summary.value.data : null);
     } catch (err) {
       setError(getApiError(err));
       setRecords([]);
+      setApiSummary(null);
     } finally {
       setLoading(false);
     }
@@ -68,11 +73,21 @@ export default function AttendancePage() {
     let minutes = 0; let workedDays = 0;
     records.forEach((record) => {
       if (counts[record.status] !== undefined) counts[record.status] += 1;
-      const worked = workedMinutes(record.checkIn, record.checkOut);
+      const worked = recordMinutes(record);
       if (worked) { minutes += worked; workedDays += 1; }
     });
+    // Prefer the numbers calculated by the attendance-service when available
+    if (apiSummary) {
+      counts.PRESENT = apiSummary.totalPresent ?? counts.PRESENT;
+      counts.HALF_DAY = apiSummary.totalHalfDay ?? counts.HALF_DAY;
+      counts.ABSENT = apiSummary.totalAbsent ?? counts.ABSENT;
+      counts.ON_LEAVE = apiSummary.totalLeave ?? counts.ON_LEAVE;
+      counts.HOLIDAY = apiSummary.totalHolidays ?? counts.HOLIDAY;
+      counts.WEEK_OFF = apiSummary.totalWeekOff ?? counts.WEEK_OFF;
+      minutes = apiSummary.totalWorkingMinutes ?? minutes;
+    }
     return { counts, minutes, average: workedDays ? Math.round(minutes / workedDays) : 0 };
-  }, [records]);
+  }, [records, apiSummary]);
 
   const isCurrentMonth = cursor.year === now.getFullYear() && cursor.month === now.getMonth();
   const shiftMonth = (delta) => setCursor(({ year, month }) => {
@@ -131,7 +146,7 @@ export default function AttendancePage() {
           <td><div className="employee-cell"><div><strong>{formatDate(record.attendanceDate)}</strong><small>{weekday(record.attendanceDate)}</small></div></div></td>
           <td><StatusBadge value={record.status} /></td>
           <td>{formatTime(record.checkIn)}</td><td>{formatTime(record.checkOut)}</td>
-          <td className="salary-cell">{formatDuration(workedMinutes(record.checkIn, record.checkOut))}</td>
+          <td className="salary-cell">{formatDuration(recordMinutes(record))}</td>
           <td className="remarks-cell" title={record.remarks || ''}>{record.remarks || '—'}</td>
         </tr>)}</tbody></table></div>
         : <EmptyState title="No attendance for this month" description="Your check-ins will appear here once you start recording attendance." action={isCurrentMonth && !todayRecord && <button className="button button-primary" disabled={busy} onClick={() => punch('in')}><Clock size={16} /> Check in now</button>} />}

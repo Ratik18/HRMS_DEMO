@@ -27,8 +27,11 @@ export default function LeavePage() {
     setTypes(t.status === 'fulfilled' && Array.isArray(t.value.data) ? t.value.data : []);
     setBalances(b.status === 'fulfilled' && Array.isArray(b.value.data) ? b.value.data : []);
     setLeaves(l.status === 'fulfilled' && Array.isArray(l.value.data) ? l.value.data : []);
-    const failed = [t, b, l].find((r) => r.status === 'rejected');
-    setError(failed ? getApiError(failed.reason) : '');
+    const problems = [['Leave types', t], ['Balance', b], ['Requests', l]]
+      .filter(([, r]) => r.status === 'rejected')
+      .map(([label, r]) => ({ label, text: getApiError(r.reason) + (label === 'Leave types' && r.reason?.response?.status === 404 ? ' (the API gateway has no /api/leave-types route yet)' : '') }));
+    const unique = [...new Set(problems.map((x) => x.text))];
+    setError(unique.length === 1 ? unique[0] : problems.map((x) => `${x.label}: ${x.text}`).join('  |  '));
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);

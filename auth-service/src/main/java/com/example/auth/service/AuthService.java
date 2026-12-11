@@ -1,6 +1,7 @@
-
 package com.example.auth.service;
 
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -31,8 +32,11 @@ public class AuthService {
         this.jwtService = jwtService;
     }
 
-    // REGISTER
-    public String register(RegisterRequest request) {
+    // REGISTER - not public any more.
+    // Only a logged-in HR or ADMIN reaches this method (see SecurityConfig).
+    //   HR    -> can create EMPLOYEE accounts only
+    //   ADMIN -> can create EMPLOYEE, HR and ADMIN accounts
+    public String register(RegisterRequest request, Authentication creator) {
 
         String email = request.getEmail().trim().toLowerCase();
 
@@ -41,17 +45,22 @@ public class AuthService {
                     "Email is already registered");
         }
 
+        Role newRole = parseRole(request.getRole());
+
+        if (newRole != Role.EMPLOYEE && !isAdmin(creator)) {
+            throw new AccessDeniedException(
+                    "Only an ADMIN can create HR or ADMIN accounts");
+        }
+
         String encodedPassword =
                 passwordEncoder.encode(request.getPassword());
 
         User user = new User(email, encodedPassword);
-
-        // Every publicly registered account gets EMPLOYEE role
-        user.setRole(Role.EMPLOYEE);
+        user.setRole(newRole);
 
         userRepository.save(user);
 
-        return "User registered successfully";
+        return "Account created for " + email + " with role " + newRole;
     }
 
     // FORGOT PASSWORD
@@ -59,6 +68,7 @@ public class AuthService {
 
         if (!request.getNewPassword().equals(
                 request.getConfirmPassword())) {
+
             throw new IllegalArgumentException(
                     "Passwords do not match");
         }
@@ -104,5 +114,28 @@ public class AuthService {
                 token,
                 "Bearer",
                 jwtService.getExpirationSeconds());
+    }
+
+    // empty role -> EMPLOYEE; anything other than ADMIN / HR / EMPLOYEE -> 400
+    private Role parseRole(String role) {
+
+        if (role == null || role.isBlank()) {
+            return Role.EMPLOYEE;
+        }
+
+        try {
+            return Role.valueOf(role.trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException(
+                    "Role must be ADMIN, HR or EMPLOYEE");
+        }
+    }
+
+    private boolean isAdmin(Authentication authentication) {
+
+        return authentication != null
+                && authentication.getAuthorities().stream()
+                        .anyMatch(authority ->
+                                "ROLE_ADMIN".equals(authority.getAuthority()));
     }
 }

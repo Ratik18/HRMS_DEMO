@@ -2,6 +2,7 @@ import api from './api';
 
 export const employeeService = {
   list: (params = {}) => api.get('/api/employees', { params }),
+  me: () => api.get('/api/employees/me'),
   getById: (id) => api.get(`/api/employees/${id}`),
   create: (payload) => api.post('/api/employees', payload),
   update: (id, payload) => api.put(`/api/employees/${id}`, payload),
