@@ -67,3 +67,28 @@
 .leave-reason p{margin:6px 0 0;font-size:calc(10px * var(--fs));color:#4b566d;line-height:1.55}
 @media(max-width:850px){.punch-card{grid-template-columns:1fr;gap:16px}.punch-state{border-left:0;padding-left:0;border-top:1px solid #ffffff22;padding-top:14px}.date-filter{flex-wrap:wrap}}
 @media(max-width:600px){.summary-grid{grid-template-columns:1fr 1fr}.punch-button{width:100%}.month-nav .button{display:none}}
+
+/* ===== Role-based update ===== */
+.summary-wide{grid-column:1 / -1}
+.balance-form-panel{padding:20px 22px;max-width:760px}
+.profile-card{padding:22px 24px}
+.profile-head{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+.profile-head h2{margin:0 0 3px;font-family:Manrope,sans-serif;font-size:calc(16px * var(--fs))}
+.profile-head p{margin:0;font-size:calc(10px * var(--fs));color:#8c94a4}
+.profile-head .status-badge{margin-left:auto}
+.avatar-profile{height:52px;width:52px;border-radius:16px;font-size:calc(14px * var(--fs));display:grid;place-items:center;background:#ece9ff;color:#6a5ccc;font-weight:700}
+.profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.profile-field{background:#f8f9fc;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.profile-field span{font-size:calc(9px * var(--fs));color:#98a0af;letter-spacing:.4px;text-transform:uppercase}
+.profile-field strong{font-size:calc(11px * var(--fs));color:#34405a;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px){.profile-grid{grid-template-columns:1fr 1fr}.profile-head{flex-wrap:wrap}}
+
+.access-card{padding:18px 22px}.access-card .profile-grid{margin-top:12px}.access-note{margin:12px 0 0;line-height:1.5}
+
+/* Employees: create login account */
+.login-account-box{border:1px dashed #d6d9ea;border-radius:10px;padding:14px 16px;background:#fafaff}
+.login-account-box .check-row{display:flex;align-items:center;gap:9px;font-size:calc(10px * var(--fs));color:#38435b}
+.login-account-box .check-row input{width:16px;height:16px;accent-color:#6f62d0}
+.login-account-box .muted-small{margin:6px 0 12px 25px;color:#8a93a5}
+.inline-field{display:flex;gap:8px;align-items:center}
+.inline-field input{flex:1;min-width:0}
