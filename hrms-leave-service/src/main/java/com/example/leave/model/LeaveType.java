@@ -1,10 +1,14 @@
 package com.example.leave.model;
 
 
-
 import java.math.BigDecimal;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
 @Entity
 @Table(name = "leave_types", schema = "leave_management")
@@ -14,18 +18,24 @@ public class LeaveType {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(name = "code", nullable = false, unique = true, length = 50)
     private String code;
 
-    @Column(nullable = false)
+    @Column(name = "name", nullable = false, length = 100)
     private String name;
 
-    @Column(nullable = false, precision = 10, scale = 2)
+    @Column(
+        name = "accrual_rate_per_month",
+        nullable = false,
+        precision = 5,
+        scale = 2
+    )
     private BigDecimal accrualRatePerMonth;
 
+    @Column(name = "max_carry_forward")
     private Integer maxCarryForward;
 
-    @Column(nullable = false)
+    @Column(name = "is_paid", nullable = false)
     private Boolean isPaid;
 
     public LeaveType() {

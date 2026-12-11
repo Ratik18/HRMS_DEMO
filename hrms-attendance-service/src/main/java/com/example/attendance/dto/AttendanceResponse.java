@@ -15,6 +15,8 @@ public class AttendanceResponse {
     private LocalDateTime checkOut;
     private AttendanceStatus status;
     private String remarks;
+    private Long workingMinutes;
+    private Double workingHours;
 
     public AttendanceResponse() {
     }
@@ -91,5 +93,21 @@ public class AttendanceResponse {
 
     public void setRemarks(String remarks) {
         this.remarks = remarks;
+    }
+
+    public Long getWorkingMinutes() {
+        return workingMinutes;
+    }
+
+    public void setWorkingMinutes(Long workingMinutes) {
+        this.workingMinutes = workingMinutes;
+    }
+
+    public Double getWorkingHours() {
+        return workingHours;
+    }
+
+    public void setWorkingHours(Double workingHours) {
+        this.workingHours = workingHours;
     }
 }

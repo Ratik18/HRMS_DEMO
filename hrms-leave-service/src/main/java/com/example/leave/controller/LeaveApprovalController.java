@@ -1,6 +1,8 @@
 package com.example.leave.controller;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -8,11 +10,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.example.leave.config.JwtUserPrincipal;
 import com.example.leave.dto.LeaveDecisionRequest;
 import com.example.leave.dto.LeaveResponse;
-import com.example.leave.exception.LeaveException;
 import com.example.leave.service.LeaveApprovalService;
-import com.example.leave.service.LeaveService;
 
 import jakarta.validation.Valid;
 
@@ -21,62 +22,74 @@ import jakarta.validation.Valid;
 public class LeaveApprovalController {
 
     private final LeaveApprovalService leaveApprovalService;
-    private final LeaveService leaveService;
 
     public LeaveApprovalController(
-            LeaveApprovalService leaveApprovalService,
-            LeaveService leaveService) {
-
+            LeaveApprovalService leaveApprovalService) {
         this.leaveApprovalService = leaveApprovalService;
-        this.leaveService = leaveService;
     }
 
-    // Approve a leave request
+    // Only HR and ADMIN can approve leave requests
     @PutMapping("/{id}/approve")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
     public ResponseEntity<LeaveResponse> approveLeave(
             @PathVariable Long id,
             @Valid @RequestBody LeaveDecisionRequest request,
             Authentication authentication) {
 
-        Long approverId = getAuthenticatedEmployeeId(authentication);
+        Long approverId = getAuthenticatedUserId(authentication);
 
-        LeaveResponse response = leaveApprovalService.approveLeave(
-                id,
-                approverId,
-                request
-        );
+        LeaveResponse response =
+                leaveApprovalService.approveLeave(
+                        id,
+                        approverId,
+                        request);
 
         return ResponseEntity.ok(response);
     }
 
-    // Reject a leave request
+    // Only HR and ADMIN can reject leave requests
     @PutMapping("/{id}/reject")
+    @PreAuthorize("hasAnyRole('ADMIN', 'HR')")
     public ResponseEntity<LeaveResponse> rejectLeave(
             @PathVariable Long id,
             @Valid @RequestBody LeaveDecisionRequest request,
             Authentication authentication) {
 
-        Long approverId = getAuthenticatedEmployeeId(authentication);
+        Long approverId = getAuthenticatedUserId(authentication);
 
-        LeaveResponse response = leaveApprovalService.rejectLeave(
-                id,
-                approverId,
-                request
-        );
+        LeaveResponse response =
+                leaveApprovalService.rejectLeave(
+                        id,
+                        approverId,
+                        request);
 
         return ResponseEntity.ok(response);
     }
 
-    // Resolve authenticated email to numeric ID
-    private Long getAuthenticatedEmployeeId(Authentication authentication) {
+    // Get authenticated approver's Auth User ID from verified JWT
+    private Long getAuthenticatedUserId(
+            Authentication authentication) {
 
         if (authentication == null
-                || authentication.getName() == null
-                || authentication.getName().isBlank()) {
-
-            throw new LeaveException("User is not authenticated");
+                || !authentication.isAuthenticated()) {
+            throw new AccessDeniedException(
+                    "Authentication is required");
         }
 
-        return leaveService.getEmployeeIdByEmail(authentication.getName());
+        Object principal = authentication.getPrincipal();
+
+        if (!(principal instanceof JwtUserPrincipal jwtPrincipal)) {
+            throw new AccessDeniedException(
+                    "Invalid authenticated user");
+        }
+
+        Long userId = jwtPrincipal.getUserId();
+
+        if (userId == null || userId <= 0) {
+            throw new AccessDeniedException(
+                    "Valid approver user ID is missing from JWT");
+        }
+
+        return userId;
     }
 }
